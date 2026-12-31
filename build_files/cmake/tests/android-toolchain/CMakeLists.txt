@@ -1,0 +1,17 @@
+cmake_minimum_required(VERSION 3.28)
+project(Scrap3DAndroidToolchainSmoke LANGUAGES NONE)
+
+if(NOT ANDROID)
+  message(FATAL_ERROR "Expected CMake's Android toolchain to set ANDROID=TRUE.")
+endif()
+if(NOT CMAKE_SYSTEM_NAME STREQUAL "Android")
+  message(FATAL_ERROR "Expected CMAKE_SYSTEM_NAME=Android.")
+endif()
+if(NOT CMAKE_ANDROID_ARCH_ABI STREQUAL "arm64-v8a")
+  message(FATAL_ERROR "Expected arm64-v8a, got '${CMAKE_ANDROID_ARCH_ABI}'.")
+endif()
+if(CMAKE_ANDROID_API LESS 26)
+  message(FATAL_ERROR "Expected Android API 26 or newer.")
+endif()
+
+message(STATUS "Scrap 3D Android toolchain smoke test passed.")
