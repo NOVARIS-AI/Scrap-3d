@@ -11,8 +11,8 @@ android {
         applicationId = "com.novaris.scrap3d"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0-stage3"
+        versionCode = 4
+        versionName = "0.1.0-stage4-preview"
 
         ndk {
             abiFilters += listOf("arm64-v8a")
