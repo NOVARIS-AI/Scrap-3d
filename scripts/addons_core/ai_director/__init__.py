@@ -106,7 +106,7 @@ class AIDIRECTOR_OT_generate(bpy.types.Operator):
             return {'CANCELLED'}
         text = bpy.data.texts.get(TEXT_NAME) or bpy.data.texts.new(TEXT_NAME)
         text.clear()
-        import json\n        text.write(json.dumps(self._result, indent=2))
+        text.write(json.dumps(self._result, indent=2))
         self.report({'INFO'}, "Scene plan ready. Review it in the Text Editor, then press Apply")
         return {'FINISHED'}
 
