@@ -1,6 +1,6 @@
 # Scrap 3D Android Edition — Four-Stage Roadmap
 
-Status: Stage 1 planning and repository audit in progress.
+Status: Stage 1 foundation scaffolding implemented; Android NDK CI verification pending.
 Working branch: `feat/android-four-stage` (based on the existing `android` branch).
 Desktop protection: `main` is out of scope and must not be modified by Android work.
 
@@ -88,6 +88,15 @@ Exit criteria:
 - Desktop regression checks pass.
 - GPL source and notices accompany distributed binaries.
 
+## Stage 1 implementation delivered
+
+- Added `build_files/cmake/toolchains/android-arm64.cmake`, a thin wrapper around the official Android NDK CMake toolchain. It targets `arm64-v8a`, Android API 26, and `c++_shared`.
+- Added `build_files/cmake/platform/platform_android.cmake` with Android-only guardrails, ABI/API checks, position-independent code, and an explicit refusal to reuse Linux precompiled libraries.
+- Updated the top-level CMake platform dispatch to select the Android platform file before the generic Unix path. Existing Linux, Windows, and Apple selection remains in place.
+- Added a small CMake toolchain smoke project under `build_files/cmake/tests/android-toolchain`.
+- Added `.github/workflows/android-stage1-toolchain.yml` to install NDK r27c and configure the smoke project on GitHub Actions.
+- This is a build-foundation slice, not a complete Blender Android configure/build. The full dependency matrix, Android builds of Python and other third-party libraries, GHOST/runtime integration, and Vulkan rendering still require implementation.
+
 ## Current audit findings
 
 - The existing `android` branch contains `doc/ANDROID_PORT.md`, which explicitly states that Android support has not started in code and that the branch cannot yet build for Android.
@@ -98,7 +107,7 @@ Exit criteria:
 
 ## Current status and honest limitations
 
-- Stage 1: repository audit and research started; Android toolchain and configure/build path not yet implemented or verified.
+- Stage 1: Android ARM64 toolchain wrapper, isolated platform CMake file, platform dispatch, smoke project, and CI workflow implemented. CI result pending; full Blender dependency cross-build is not complete.
 - Stage 2: not started.
 - Stage 3: not started.
 - Stage 4: not started.
