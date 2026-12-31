@@ -28,6 +28,7 @@ namespace {
 std::mutex g_document_mutex;
 std::string g_pending_document;
 bool g_pending_document_is_save_destination = false;
+std::atomic<bool> g_reset_gesture_requested{false};
 }
 
 extern "C" JNIEXPORT void JNICALL
@@ -47,6 +48,12 @@ Java_com_novaris_scrap3d_Scrap3DActivity_nativeOnDocumentSelected(
         g_pending_document_is_save_destination = save_destination == JNI_TRUE;
     }
     env->ReleaseStringUTFChars(value, utf8);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_novaris_scrap3d_Scrap3DActivity_nativeResetGestureState(JNIEnv *, jclass)
+{
+    g_reset_gesture_requested.store(true);
 }
 
 int main(int, char **)
@@ -95,6 +102,11 @@ int main(int, char **)
     bool was_active = true;
     bool running = true;
     while (running) {
+        if (g_reset_gesture_requested.exchange(false)) {
+            gestures.reset();
+            view = {};
+        }
+
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
             if (event.type == SDL_EVENT_QUIT ||
