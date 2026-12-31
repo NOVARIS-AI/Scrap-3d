@@ -32,7 +32,7 @@ class VulkanViewportProbe {
     return true;
   }
 
-  bool draw()
+  bool draw(const float red = 0.035f, const float green = 0.055f, const float blue = 0.085f)
   {
     if (!ready_ || suspended_) {
       return true;
@@ -76,7 +76,7 @@ class VulkanViewportProbe {
                          VK_PIPELINE_STAGE_TRANSFER_BIT,
                          0, 0, nullptr, 0, nullptr, 1, &to_transfer);
 
-    VkClearColorValue clear{{0.035f, 0.055f, 0.085f, 1.0f}};
+    VkClearColorValue clear{{red, green, blue, 1.0f}};
     VkImageSubresourceRange range{VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
     vkCmdClearColorImage(
         command_buffer_, swapchain_images_[image_index], VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &clear, 1, &range);
