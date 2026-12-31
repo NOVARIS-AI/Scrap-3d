@@ -10,10 +10,11 @@ if(NOT ANDROID_ABI STREQUAL "arm64-v8a")
 endif()
 
 find_package(SDL3 REQUIRED CONFIG)
+find_library(ANDROID_VULKAN_LIBRARY vulkan REQUIRED)
 
 add_library(main SHARED
     main.cpp
 )
 
 target_compile_features(main PRIVATE cxx_std_17)
-target_link_libraries(main PRIVATE SDL3::SDL3 android log)
+target_link_libraries(main PRIVATE SDL3::SDL3 ${ANDROID_VULKAN_LIBRARY} android log)
