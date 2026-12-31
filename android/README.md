@@ -1,4 +1,4 @@
-# Scrap 3D Android host (Stage 2)
+# Scrap 3D Android host and mobile interaction prototype
 
 This directory contains an isolated Android application shell for the Scrap 3D fork. It does not replace the desktop application and does not yet link the Blender engine.
 
@@ -10,9 +10,10 @@ This directory contains an isolated Android application shell for the Scrap 3D f
 - SDL3 release pinned for the initial integration: 3.4.22.
 - Android NDK pinned for this app module: r28c (`28.2.13676358`).
 - Java host delegates lifecycle, surface ownership and input delivery to SDL's maintained `SDLActivity`.
-- Native smoke view creates an SDL window and renderer and consumes quit/key events.
+- Native host creates an SDL window and renderer.
+- Stage 3 gesture prototype: one-finger orbit deltas; two-finger pan and pinch-zoom state, clamped to a safe range.
 
-The blue strip on the dark background is a host smoke-test view, not the Blender viewport.
+The rendered marker and bars are input diagnostics only. They are not a Blender viewport, and the gesture state is not yet forwarded to GHOST or Blender operators.
 
 ## Build locally
 
@@ -33,7 +34,7 @@ The AAR is intentionally not committed to this repository. CI downloads the pinn
 
 ## Engine integration boundary
 
-Do not add Android conditionals to shared Blender engine code just to make this shell compile. The existing `intern/ghost` SDL backend is currently a desktop SDL host implementation; it is not evidence of a complete Android GHOST backend. The next integration task is to validate Android surface lifecycle and Vulkan presentation, then design the narrowest GHOST adapter needed by this exact fork revision.
+Do not add Android conditionals to shared Blender engine code just to make this shell compile. The existing `intern/ghost` SDL backend is a desktop SDL host implementation; it is not evidence of a complete Android GHOST backend. The next integration task is to validate Android surface lifecycle and Vulkan presentation, then design the narrowest GHOST adapter needed by this exact fork revision.
 
 Before linking Blender, Stage 2 must establish:
 
@@ -43,8 +44,12 @@ Before linking Blender, Stage 2 must establish:
 - A documented mapping from Android/SDL lifecycle events into the GHOST event loop.
 - A device test on physical ARM64 hardware.
 
+## Stage 3 status
+
+The touch gesture controller is a first interaction prototype. Remaining Stage 3 work includes a GHOST input bridge, Blender workspace/panel adaptation, Storage Access Framework integration for open/save, accessible touch-sized controls, and device-aware quality/memory profiles. The app cannot yet create/edit/save Blender scenes.
+
 ## CI
 
 Workflow: `.github/workflows/android-stage2-host.yml`.
 
-It downloads the official SDL3 3.4.22 Android package, builds the debug APK with the Android NDK, and uploads the APK as a short-lived CI artifact. A green APK build validates only this SDL host shell; it does not certify a Blender Android build.
+It downloads the official SDL3 3.4.22 Android package, builds a debug APK with the Android NDK, and uploads the APK artifact. A green APK build validates only this SDL host and gesture prototype; it does not certify a Blender Android build.
