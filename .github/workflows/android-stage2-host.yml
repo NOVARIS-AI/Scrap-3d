@@ -6,6 +6,7 @@ on:
       - feat/android-four-stage
     paths:
       - 'android/**'
+      - 'intern/ghost/**'
       - '.github/workflows/android-stage2-host.yml'
   pull_request:
     branches:
@@ -35,8 +36,8 @@ jobs:
       - name: Install Android SDK packages
         shell: bash
         run: |
-          set -euo pipefail
-          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
+          set -eu
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
           if [ ! -x "$SDKMANAGER" ]; then
             SDKMANAGER="$(find "$SDK_ROOT" -type f -name sdkmanager -print -quit)"
