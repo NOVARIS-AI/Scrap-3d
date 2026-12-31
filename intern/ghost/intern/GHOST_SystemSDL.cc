@@ -7,6 +7,7 @@
  */
 
 #include <cassert>
+#include <cmath>
 #include <cstring>
 #include <stdexcept>
 
@@ -471,6 +472,24 @@ static SDL_Window *SDL_GetWindowFromID_fallback(SDL_WindowID id)
   return sdl_win;
 }
 
+#ifdef __ANDROID__
+/* Android-only touch state. Desktop SDL mouse/keyboard event handling is unchanged. */
+struct GHOST_AndroidTouchState {
+  SDL_FingerID primary_id = 0;
+  SDL_FingerID secondary_id = 0;
+  bool primary_active = false;
+  bool secondary_active = false;
+  bool middle_down = false;
+  bool shift_down = false;
+  float primary_x = 0.0f;
+  float primary_y = 0.0f;
+  float secondary_x = 0.0f;
+  float secondary_y = 0.0f;
+  float previous_pinch_distance = 0.0f;
+};
+static GHOST_AndroidTouchState ghost_android_touch;
+#endif
+
 void GHOST_SystemSDL::processEvent(SDL_Event *sdl_event)
 {
   std::unique_ptr<GHOST_Event> g_event = nullptr;
@@ -519,6 +538,148 @@ void GHOST_SystemSDL::processEvent(SDL_Event *sdl_event)
       g_event = std::make_unique<GHOST_Event>(event_ms, GHOST_kEventQuitRequest, window);
       break;
     }
+
+#ifdef __ANDROID__
+    case SDL_EVENT_FINGER_DOWN:
+    case SDL_EVENT_FINGER_MOTION:
+    case SDL_EVENT_FINGER_UP:
+    case SDL_EVENT_FINGER_CANCELED: {
+      const SDL_TouchFingerEvent &touch = sdl_event->tfinger;
+      const uint64_t event_ms = SDL_NS_TO_MS(touch.timestamp);
+      SDL_Window *sdl_win = SDL_GetWindowFromID_fallback(touch.windowID);
+      GHOST_WindowSDL *window = findGhostWindow(sdl_win);
+      if (window == nullptr) {
+        break;
+      }
+
+      GHOST_AndroidTouchState &state = ghost_android_touch;
+      const bool is_down = sdl_event->type == SDL_EVENT_FINGER_DOWN;
+      const bool is_motion = sdl_event->type == SDL_EVENT_FINGER_MOTION;
+      const bool is_up = sdl_event->type == SDL_EVENT_FINGER_UP ||
+                         sdl_event->type == SDL_EVENT_FINGER_CANCELED;
+
+      auto push_cursor = [&](const float nx, const float ny) {
+        int width = 0, height = 0, left = 0, top = 0;
+        SDL_GetWindowSizeInPixels(sdl_win, &width, &height);
+        SDL_GetWindowPosition(sdl_win, &left, &top);
+        const int32_t x = left + int32_t(nx * float(std::max(width, 1)));
+        const int32_t y = top + int32_t(ny * float(std::max(height, 1)));
+        pushEvent(std::make_unique<GHOST_EventCursor>(
+            event_ms, GHOST_kEventCursorMove, window, x, y, GHOST_TABLET_DATA_NONE));
+      };
+      auto push_middle = [&](const bool down) {
+        pushEvent(std::make_unique<GHOST_EventButton>(
+            event_ms,
+            down ? GHOST_kEventButtonDown : GHOST_kEventButtonUp,
+            window,
+            GHOST_kButtonMaskMiddle,
+            GHOST_TABLET_DATA_NONE));
+        state.middle_down = down;
+      };
+      auto push_shift = [&](const bool down) {
+        pushEvent(std::make_unique<GHOST_EventKey>(
+            event_ms,
+            down ? GHOST_kEventKeyDown : GHOST_kEventKeyUp,
+            window,
+            GHOST_kKeyLeftShift,
+            false));
+        state.shift_down = down;
+      };
+
+      if (is_down) {
+        if (!state.primary_active) {
+          state.primary_id = touch.fingerID;
+          state.primary_x = touch.x;
+          state.primary_y = touch.y;
+          state.primary_active = true;
+          push_cursor(touch.x, touch.y);
+          push_middle(true); /* One finger: orbit (MMB drag). */
+        }
+        else if (!state.secondary_active && touch.fingerID != state.primary_id) {
+          state.secondary_id = touch.fingerID;
+          state.secondary_x = touch.x;
+          state.secondary_y = touch.y;
+          state.secondary_active = true;
+          state.previous_pinch_distance = std::hypot(
+              state.primary_x - state.secondary_x, state.primary_y - state.secondary_y);
+          /* Two fingers: Shift+MMB drag pans the viewport. */
+          if (state.middle_down) {
+            push_middle(false);
+          }
+          push_shift(true);
+          push_middle(true);
+        }
+      }
+      else if (is_motion) {
+        if (state.primary_active && touch.fingerID == state.primary_id) {
+          state.primary_x = touch.x;
+          state.primary_y = touch.y;
+        }
+        else if (state.secondary_active && touch.fingerID == state.secondary_id) {
+          state.secondary_x = touch.x;
+          state.secondary_y = touch.y;
+        }
+        else {
+          break;
+        }
+
+        if (state.secondary_active) {
+          const float midpoint_x = (state.primary_x + state.secondary_x) * 0.5f;
+          const float midpoint_y = (state.primary_y + state.secondary_y) * 0.5f;
+          push_cursor(midpoint_x, midpoint_y);
+          const float distance = std::hypot(
+              state.primary_x - state.secondary_x, state.primary_y - state.secondary_y);
+          const float pinch_delta = distance - state.previous_pinch_distance;
+          if (std::abs(pinch_delta) >= 0.025f) {
+            pushEvent(std::make_unique<GHOST_EventWheel>(
+                event_ms, window, GHOST_kEventWheelAxisVertical, pinch_delta > 0.0f ? 1 : -1));
+            state.previous_pinch_distance = distance;
+          }
+        }
+        else {
+          push_cursor(state.primary_x, state.primary_y);
+        }
+      }
+      else if (is_up) {
+        if (state.primary_active && touch.fingerID == state.primary_id) {
+          if (state.secondary_active) {
+            state.primary_id = state.secondary_id;
+            state.primary_x = state.secondary_x;
+            state.primary_y = state.secondary_y;
+            state.secondary_active = false;
+          }
+          else {
+            state.primary_active = false;
+          }
+        }
+        else if (state.secondary_active && touch.fingerID == state.secondary_id) {
+          state.secondary_active = false;
+        }
+
+        if (!state.primary_active && !state.secondary_active) {
+          if (state.middle_down) {
+            push_middle(false);
+          }
+          if (state.shift_down) {
+            push_shift(false);
+          }
+          state.previous_pinch_distance = 0.0f;
+        }
+        else if (state.primary_active && !state.secondary_active) {
+          /* Return to one-finger orbit after either finger is lifted. */
+          if (state.middle_down) {
+            push_middle(false);
+          }
+          if (state.shift_down) {
+            push_shift(false);
+          }
+          push_cursor(state.primary_x, state.primary_y);
+          push_middle(true);
+        }
+      }
+      break;
+    }
+#endif
 
     case SDL_EVENT_MOUSE_MOTION: {
       const SDL_MouseMotionEvent &sdl_sub_evt = sdl_event->motion;
