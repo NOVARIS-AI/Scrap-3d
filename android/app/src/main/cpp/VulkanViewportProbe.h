@@ -173,10 +173,6 @@ class VulkanViewportProbe {
       vkDestroyInstance(instance_, nullptr);
       instance_ = VK_NULL_HANDLE;
     }
-    if (vulkan_loaded_) {
-      SDL_Vulkan_UnloadLibrary();
-      vulkan_loaded_ = false;
-    }
     ready_ = false;
   }
 
@@ -199,7 +195,6 @@ class VulkanViewportProbe {
   VkSemaphore image_available_ = VK_NULL_HANDLE;
   VkSemaphore render_finished_ = VK_NULL_HANDLE;
   VkFence frame_fence_ = VK_NULL_HANDLE;
-  bool vulkan_loaded_ = false;
   bool ready_ = false;
   bool suspended_ = false;
 
@@ -211,11 +206,6 @@ class VulkanViewportProbe {
 
   bool create_instance()
   {
-    if (!SDL_Vulkan_LoadLibrary(nullptr)) {
-      std::fprintf(stderr, "Scrap 3D Vulkan loader: %s\n", SDL_GetError());
-      return false;
-    }
-    vulkan_loaded_ = true;
     Uint32 extension_count = 0;
     const char *const *extensions = SDL_Vulkan_GetInstanceExtensions(&extension_count);
     if (extensions == nullptr || extension_count == 0) {
