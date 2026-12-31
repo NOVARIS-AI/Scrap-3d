@@ -22,7 +22,9 @@ if(NOT EXISTS "${_SCRAP_ANDROID_NDK}/build/cmake/android.toolchain.cmake")
   )
 endif()
 
-# Set the target contract before including the official NDK toolchain.
+# The NDK toolchain reads ANDROID_ABI / ANDROID_PLATFORM during inclusion.
+set(ANDROID_ABI arm64-v8a CACHE STRING "Android ABI" FORCE)
+set(ANDROID_PLATFORM android-26 CACHE STRING "Android API level" FORCE)
 set(CMAKE_ANDROID_NDK "${_SCRAP_ANDROID_NDK}" CACHE PATH "Android NDK" FORCE)
 set(CMAKE_ANDROID_ARCH_ABI arm64-v8a CACHE STRING "Android ABI" FORCE)
 set(CMAKE_ANDROID_API 26 CACHE STRING "Minimum Android API level" FORCE)
