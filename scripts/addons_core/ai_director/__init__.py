@@ -100,7 +100,7 @@ class AIDIRECTOR_OT_generate(bpy.types.Operator):
 
         def work():
             try:
-                self._result = ask(base_url, key, model, prompt)
+                self._result = ask(base_url, key, model, prompt, SYSTEM)
             except Exception as ex:
                 self._error = str(ex)
 
