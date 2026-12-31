@@ -14,6 +14,7 @@ This directory contains an isolated Android application shell for the Scrap 3D f
 - A minimal Vulkan clear/present loop exercises acquire, command submission, present, resize recreation and Android background/foreground suspension.
 - Stage 3 gesture prototype: one-finger orbit deltas; two-finger pan and pinch-zoom state.
 - Android-only GHOST SDL event translation maps one-finger movement to middle-mouse orbit, two-finger movement to Shift+middle-mouse pan, and pinch-distance changes to wheel zoom.
+- A touch-first mobile workspace panel provides collapsible gesture guidance, 48dp+ touch controls, a persisted collapsed/expanded state, and a native gesture-demo reset action. It is host UI only; it does not claim to expose Blender editing tools.
 - A small Android overlay exposes Open and Save As document pickers through the Storage Access Framework. Opened documents are copied to app-private cache and their local path is handed to native code; Save As retains the selected content URI for the future writer adapter.
 
 ## Important limitations
@@ -22,7 +23,7 @@ The Vulkan clear/present loop is a platform probe, not Blender's renderer. The S
 
 The Android-only GHOST touch translation has been added to the existing SDL backend, but it has not yet been compiled as part of a complete Android Blender build or validated on a physical device. The desktop event path is unchanged by the `__ANDROID__` guard.
 
-The app still cannot create, select, transform, save or reopen Blender scenes. The Open/Save As controls currently select documents and hand off a cache path or content URI; they do not load or write a Blender project until the Blender file reader/writer is linked. The diagnostic gesture controller in the standalone host is not a substitute for a GHOST-backed Blender viewport.
+The mobile workspace panel is functional host chrome, but it is not a Blender workspace or editor. The app still cannot create, select, transform, save or reopen Blender scenes. The Open/Save As controls currently select documents and hand off a cache path or content URI; they do not load or write a Blender project until the Blender file reader/writer is linked. The diagnostic gesture controller in the standalone host is not a substitute for a GHOST-backed Blender viewport.
 
 ## Build locally
 
@@ -51,6 +52,10 @@ Before calling Stage 2 complete, the project must:
 - Compile the Android-only GHOST changes in the full engine build.
 - Prove pause/resume and surface recreation on physical ARM64 hardware.
 - Verify keyboard, text input, touch, stylus and multi-touch behavior.
+
+Stage 3 host-UI slice now implemented:
+- Collapsible touch-first workspace guidance panel with 48dp+ controls and persisted visibility.
+- Native gesture-demo reset callback clears both gesture tracking and diagnostic state.
 
 Before calling Stage 3 complete, the project must:
 - Route touch events into Blender and verify orbit, pan, zoom, selection and transforms in the real viewport.
