@@ -85,6 +85,8 @@ class AIDIRECTOR_OT_generate(bpy.types.Operator):
         scene_context = summarize_scene(context.scene, context.selected_objects)
         prompt = wm.ai_director_prompt + "\n\nCURRENT SCENE CONTEXT (read-only JSON):\n" + json.dumps(scene_context, ensure_ascii=True)
         self._result = self._error = None
+        self._abandoned = False
+        self._timer = None
 
         def work():
             try:
@@ -101,9 +103,19 @@ class AIDIRECTOR_OT_generate(bpy.types.Operator):
         return {'RUNNING_MODAL'}
 
     def modal(self, context, event):
+        # Escape abandons the UI request. The daemon worker may finish its
+        # network call, but it never touches Blender data or applies a plan.
+        if event.type == 'ESC':
+            self._abandoned = True
+            self._cleanup(context)
+            self.report({'INFO'}, "AI request cancelled. Any in-flight network response will be ignored.")
+            return {'CANCELLED'}
         if event.type != 'TIMER' or self._thread.is_alive():
             return {'PASS_THROUGH'}
-        self.cancel(context)
+
+        self._cleanup(context)
+        if self._abandoned:
+            return {'CANCELLED'}
         if self._error:
             self.report({'ERROR'}, self._error)
             return {'CANCELLED'}
@@ -113,9 +125,19 @@ class AIDIRECTOR_OT_generate(bpy.types.Operator):
         self.report({'INFO'}, "Scene plan ready. Review it in the Text Editor, then press Apply")
         return {'FINISHED'}
 
-    def cancel(self, context):
-        context.window_manager.event_timer_remove(self._timer)
+    def _cleanup(self, context):
+        timer = getattr(self, "_timer", None)
+        if timer is not None:
+            try:
+                context.window_manager.event_timer_remove(timer)
+            except (ReferenceError, RuntimeError, ValueError):
+                pass
+            self._timer = None
         type(self)._running = False
+
+    def cancel(self, context):
+        self._abandoned = True
+        self._cleanup(context)
 
 
 class AIDIRECTOR_OT_run(bpy.types.Operator):
