@@ -46,12 +46,13 @@ Implemented slices:
 - Renderer-independent gesture state controller: one-finger orbit deltas; two-finger pan and pinch-zoom state.
 - Android-only GHOST SDL event bridge: one finger maps to middle-mouse orbit; two fingers map to Shift+middle-mouse pan; pinch distance changes map to wheel zoom.
 - Standalone Android host diagnostic tint responds to touch state.
+- Android overlay Open and Save As controls use the Storage Access Framework. Open selections are copied to app-private cache and passed to native code as a local path; Save As selections retain a content URI for the future writer adapter.
 
 Still required:
 - Validate the GHOST bridge in a full Android Blender build and real viewport.
 - Build mobile workspace presets, collapsible panels and touch-sized controls.
 - Add selection, transform, context menu and shortcut-modifier flows.
-- Integrate Android Storage Access Framework for open/save/import/export.
+- Connect the SAF cache-path/content-URI hand-off to Blender's actual file reader/writer and add import/export routing.
 - Add device-aware quality, texture and memory profiles.
 - Prove create/select/transform/save/reopen/export using touch on device.
 
@@ -61,4 +62,4 @@ Not started. Requires reproducible debug/release packaging, app metadata/assets,
 
 ## Honest release boundary
 
-The current Android target is a Vulkan platform probe and SDL host with an Android-only GHOST touch translation patch. It is not yet a complete Blender Android port and does not provide a working Blender viewport or scene-editing APK. Desktop `main` remains untouched.
+The current Android target is a Vulkan platform probe, SDL host, Android-only GHOST touch translation patch, and SAF document-picker shell. It is not yet a complete Blender Android port and does not provide a working Blender viewport or scene-editing APK. SAF selection is implemented, but actual .blend loading/saving awaits the engine file reader/writer. Desktop `main` remains untouched.
