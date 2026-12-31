@@ -1,8 +1,11 @@
 """Unit tests for the AI Director provider adapter (no Blender required)."""
 import json
+import os
+import sys
 import unittest
 from unittest.mock import patch
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 from providers import PROVIDERS, ProviderError, ask
 
 
