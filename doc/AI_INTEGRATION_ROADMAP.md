@@ -77,3 +77,8 @@ For every candidate, check maintenance activity, licence, supported Blender vers
 - Keep `main` unchanged.
 - Keep the Android and connectivity work in separate branches.
 - Do not merge or overwrite the existing desktop engine.
+
+
+### MCP bridge research decision
+
+Reviewed `dhakalnirajan/blender-open-mcp` as a candidate. It is MIT-licensed and provides a local Blender add-on plus a FastMCP server/client, but its advertised tool set includes arbitrary Python execution, object deletion, asset downloads and rendering; its documented defaults also include network-listening endpoints. Scrap 3D will not import that bridge wholesale. Reuse is limited to studying its protocol/client architecture; any future bridge must bind to loopback by default, authenticate local sessions, expose only Scrap 3D's typed allowlisted tools, and keep mutation behind explicit user confirmation. Reference: https://github.com/dhakalnirajan/blender-open-mcp.
