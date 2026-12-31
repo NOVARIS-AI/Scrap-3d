@@ -53,13 +53,20 @@ Acceptance: local scene context is bounded and testable; future MCP transport ca
 
 ## Stage 4 — Desktop integration and release verification
 
-1. Integrate the AI panel and workflows into the existing desktop interface without replacing existing workspaces or features.
-2. Verify add-on enable/disable, preferences, provider failures, cancellation, undo, and save/reopen behaviour.
-3. Run automated tests and Blender background-mode smoke tests where available.
-4. Test supported Blender versions and document any limitations.
-5. Prepare a pull request to the appropriate integration branch; do not merge to `main` until review and regression checks pass.
+Implemented release-readiness work in this branch:
+- Kept AI Director inside the existing 3D Viewport sidebar; no workspace or engine replacement.
+- Added Escape handling for pending provider requests. Abandoned responses are ignored and cannot create/apply scene objects.
+- Made timer cleanup idempotent so completed and cancelled requests release their UI timer safely.
+- Added a desktop quick-start guide covering setup, provider keys, review/apply flow, privacy and troubleshooting.
+- CI compiles all AI Director modules and runs the Blender-independent provider, scene-plan and scene-context test suites.
 
-Acceptance: AI features work in the existing desktop application, existing desktop functionality remains intact, and the pull request includes test evidence.
+Still required before a production release:
+- Run Blender background-mode and interactive desktop smoke tests against supported Scrap 3D builds.
+- Verify add-on enable/disable, provider preference persistence, undo and save/reopen in Blender.
+- Test provider calls using user-supplied credentials without recording the keys.
+- Run a desktop regression check and record supported Blender versions.
+
+Acceptance: code-level CI is green; desktop release acceptance remains pending until Blender runtime and regression checks are completed.
 
 ## External projects to evaluate
 
