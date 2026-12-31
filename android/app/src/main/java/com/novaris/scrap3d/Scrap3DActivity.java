@@ -38,6 +38,15 @@ public final class Scrap3DActivity extends SDLActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         addDocumentToolbar();
+        FrameLayout root = findViewById(android.R.id.content);
+        if (root != null) {
+            Scrap3DMobileWorkspace.attach(this, root, this::resetGestureDemo);
+        }
+    }
+
+    private void resetGestureDemo() {
+        nativeResetGestureState();
+        Toast.makeText(this, "Gesture demo reset.", Toast.LENGTH_SHORT).show();
     }
 
     private void addDocumentToolbar() {
@@ -173,4 +182,5 @@ public final class Scrap3DActivity extends SDLActivity {
     }
 
     private static native void nativeOnDocumentSelected(String value, boolean saveDestination);
+    private static native void nativeResetGestureState();
 }
