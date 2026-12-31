@@ -29,6 +29,14 @@ struct ViewportGestureState {
  */
 class MobileGestureController {
  public:
+  void reset()
+  {
+    finger_count_ = 0;
+    previous_distance_ = 0.0f;
+    previous_mid_x_ = 0.0f;
+    previous_mid_y_ = 0.0f;
+  }
+
   void handle(const SDL_Event &event, ViewportGestureState &state)
   {
     switch (event.type) {
