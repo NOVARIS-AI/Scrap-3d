@@ -1,0 +1,30 @@
+name: AI Director tests
+
+on:
+  push:
+    branches:
+      - feat/ai-four-stage
+  pull_request:
+    branches:
+      - ai-director
+      - feat/ai-four-stage
+
+jobs:
+  provider-and-plan-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile AI Director modules
+        run: |
+          python -m py_compile scripts/addons_core/ai_director/__init__.py
+          python -m py_compile scripts/addons_core/ai_director/providers.py
+          python -m py_compile scripts/addons_core/ai_director/scene_plan.py
+          python -m py_compile scripts/addons_core/ai_director/scene_ops.py
+          python -m py_compile scripts/addons_core/ai_director/scene_context.py
+          python -m py_compile scripts/addons_core/ai_director/agent_tools.py
+      - name: Run Blender-independent tests
+        run: |
+          python -m unittest discover -s scripts/addons_core/ai_director/tests -p 'test_*.py' -v
