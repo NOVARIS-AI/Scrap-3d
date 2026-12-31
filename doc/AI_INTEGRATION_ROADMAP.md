@@ -1,6 +1,6 @@
 # Scrap 3D AI Integration Roadmap
 
-Status: Stage 1 provider foundation implemented; Stage 2 structured scene-plan implementation added, pending automated and Blender runtime verification.
+Status: AI Stages 1–4 implementation committed on the feature branch. Blender desktop runtime and regression verification remain pending.
 Base: existing `ai-director` branch. The desktop Blender engine and `main` branch are not modified.
 
 ## Non-negotiable boundaries
