@@ -1,6 +1,6 @@
 # Scrap 3D Android Edition — Four-Stage Roadmap
 
-Status: Stage 1 foundation scaffolding implemented; Android NDK CI verification pending.
+Status: Stage 1 foundation and Stage 2 SDL3 host shell scaffolding implemented; CI verification pending.
 Working branch: `feat/android-four-stage` (based on the existing `android` branch).
 Desktop protection: `main` is out of scope and must not be modified by Android work.
 
@@ -108,8 +108,18 @@ Exit criteria:
 ## Current status and honest limitations
 
 - Stage 1: Android ARM64 toolchain wrapper, isolated platform CMake file, platform dispatch, smoke project, and CI workflow implemented. CI result pending; full Blender dependency cross-build is not complete.
-- Stage 2: not started.
+- Stage 2: initial SDL3 Android Activity/JNI host shell and debug APK workflow added. This is a host lifecycle smoke app, not yet linked to Blender/GHOST and not yet device-validated.
 - Stage 3: not started.
 - Stage 4: not started.
-- No APK is currently claimed or available from this work.
+- The Stage 2 workflow is intended to publish a debug APK artifact after CI succeeds; no successful APK build or physical-device launch is claimed yet.
 - A full Blender Android port requires a Linux/Windows build environment with Android SDK/NDK and substantial dependency cross-compilation. Physical-device validation is mandatory.
+
+
+## Stage 2 implementation delivered (host shell slice)
+
+- Added an isolated Gradle Android application under `android/`, targeting `arm64-v8a`, API 26+, compile/target SDK 35, JDK 17, Gradle 8.11.1, and NDK r28c.
+- Reused the official SDL3 3.4.22 Android development package. The app subclasses SDL's maintained `SDLActivity`; SDL's Java lifecycle/input bridge is not copied or forked.
+- Added a native SDL3 shared-library entry point that creates a simple window/renderer and consumes SDL quit/key events. This proves only the SDL host shell once CI passes; it is not the Blender viewport.
+- Added `.github/workflows/android-stage2-host.yml` to download the pinned official SDL3 Android archive, build a debug APK, and upload the APK artifact.
+- Added `android/README.md` documenting the host boundary and local build process.
+- The next implementation slice is Android surface/Vulkan lifecycle validation and a minimal GHOST integration design. Do not link the host to Blender until the Android lifecycle and Vulkan surface path are proven.
