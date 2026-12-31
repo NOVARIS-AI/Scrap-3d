@@ -1,8 +1,8 @@
 #pragma once
 
+#include <vulkan/vulkan.h>
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_vulkan.h>
-#include <vulkan/vulkan.h>
 
 #include <algorithm>
 #include <cstdint>
@@ -42,8 +42,6 @@ class VulkanViewportProbe {
     if (result != VK_SUCCESS) {
       return fail("vkWaitForFences", result);
     }
-    vkResetFences(device_, 1, &frame_fence_);
-
     uint32_t image_index = 0;
     result = vkAcquireNextImageKHR(
         device_, swapchain_, UINT64_MAX, image_available_, VK_NULL_HANDLE, &image_index);
@@ -53,6 +51,7 @@ class VulkanViewportProbe {
     if (result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR) {
       return fail("vkAcquireNextImageKHR", result);
     }
+    vkResetFences(device_, 1, &frame_fence_);
 
     vkResetCommandBuffer(command_buffer_, 0);
     VkCommandBufferBeginInfo begin{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
