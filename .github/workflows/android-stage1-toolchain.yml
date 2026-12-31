@@ -31,13 +31,16 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes cmake ninja-build
 
-      - name: Install Android SDK and NDK
-        uses: android-actions/setup-android@v3
-
       - name: Install pinned Android NDK
         uses: nttld/setup-ndk@v1
         with:
           ndk-version: r27c
+
+      - name: Verify NDK environment
+        run: |
+          test -f "$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake"
+          echo "Using Android NDK at $ANDROID_NDK_HOME"
+          "$ANDROID_NDK_HOME/ndk-build" --version
 
       - name: Configure toolchain smoke project
         run: |
@@ -45,4 +48,3 @@ jobs:
             -B build/android-toolchain-smoke \
             -G Ninja \
             -DCMAKE_TOOLCHAIN_FILE="$GITHUB_WORKSPACE/build_files/cmake/toolchains/android-arm64.cmake"
-
