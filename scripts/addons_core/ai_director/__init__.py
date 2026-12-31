@@ -34,7 +34,9 @@ SYSTEM = (
     "You write Python for Blender's bpy API that builds what the user describes "
     "in the current scene. Reply with code only, no markdown. Add to the scene; "
     "do not delete existing objects unless asked. Use only bpy, bmesh, mathutils, "
-    "math and random. Do not touch files, the network or other programs."
+    "math and random. Do not touch files, the network or other programs. "
+    "Split the work into small stages, each starting with a line '# STEP: name' "
+    "at column 0. Stages run one after another and share variables."
 )
 
 TEXT_NAME = "ai_director.py"
@@ -47,6 +49,16 @@ def strip_fences(reply):
     if lines and lines[-1].startswith("```"):
         lines = lines[:-1]
     return "\n".join(lines) + "\n"
+
+
+def split_steps(code):
+    """Cut the code before each top level '# STEP' line."""
+    steps = [[]]
+    for line in code.splitlines(keepends=True):
+        if line.startswith("# STEP") and steps[-1]:
+            steps.append([])
+        steps[-1].append(line)
+    return ["".join(step) for step in steps if step]
 
 
 def ask(base_url, key, model, prompt):
@@ -158,15 +170,56 @@ class AIDIRECTOR_OT_run(bpy.types.Operator):
     def poll(cls, _context):
         return TEXT_NAME in bpy.data.texts
 
-    def execute(self, _context):
-        code = bpy.data.texts[TEXT_NAME].as_string()
+    def _prepare(self):
+        self._steps = split_steps(bpy.data.texts[TEXT_NAME].as_string())
+        self._space = {"__name__": "__main__", "bpy": bpy}
+        self._done = 0
+
+    def _run_next(self):
+        # Keep line numbers in errors matching the text editor.
+        before = "".join(self._steps[:self._done]).count("\n")
         try:
-            exec(compile(code, TEXT_NAME, "exec"), {"__name__": "__main__", "bpy": bpy})
+            exec(compile("\n" * before + self._steps[self._done], TEXT_NAME, "exec"), self._space)
         except Exception as ex:
             traceback.print_exc()
             self.report({'ERROR'}, "Code failed: %s" % ex)
+            return False
+        self._done += 1
+        return True
+
+    def execute(self, _context):
+        """Run everything at once (used by scripts and background mode)."""
+        self._prepare()
+        while self._done < len(self._steps) and self._run_next():
+            pass
         # Finished even on error, so that partial changes can be undone.
         return {'FINISHED'}
+
+    def invoke(self, context, _event):
+        """Run one step at a time so the viewport shows the build."""
+        self._prepare()
+        wm = context.window_manager
+        self._timer = wm.event_timer_add(0.6, window=context.window)
+        wm.modal_handler_add(self)
+        return {'RUNNING_MODAL'}
+
+    def modal(self, context, event):
+        if event.type == 'ESC':
+            self.cancel(context)
+            return {'FINISHED'}
+        if event.type != 'TIMER':
+            # Block editing while building, so nothing changes under the script.
+            return {'RUNNING_MODAL'}
+        if self._done < len(self._steps) and self._run_next():
+            context.workspace.status_text_set(
+                "AI Director: step %d of %d (Esc to stop)" % (self._done, len(self._steps)))
+            return {'RUNNING_MODAL'}
+        self.cancel(context)
+        return {'FINISHED'}
+
+    def cancel(self, context):
+        context.window_manager.event_timer_remove(self._timer)
+        context.workspace.status_text_set(None)
 
 
 class AIDIRECTOR_PT_panel(bpy.types.Panel):
