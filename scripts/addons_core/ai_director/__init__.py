@@ -19,7 +19,9 @@ import threading
 
 import bpy
 
-from .providers import PROVIDERS, ask\nfrom .scene_plan import ScenePlanError, validate_plan\nfrom .scene_ops import apply_scene_plan
+from .providers import PROVIDERS, ask
+from .scene_plan import ScenePlanError, validate_plan
+from .scene_ops import apply_scene_plan
 
 SYSTEM = (
     "You are Scrap 3D's scene planning assistant. Return ONLY one valid JSON "
@@ -83,7 +85,8 @@ class AIDIRECTOR_OT_generate(bpy.types.Operator):
 
         def work():
             try:
-                self._result = ask(base_url, key, model, prompt, SYSTEM)\n                self._result = validate_plan(self._result)
+                self._result = ask(base_url, key, model, prompt, SYSTEM)
+                self._result = validate_plan(self._result)
             except Exception as ex:
                 self._error = str(ex)
 
