@@ -23,7 +23,6 @@ from .providers import PROVIDERS, ask
 from .scene_plan import ScenePlanError, validate_plan
 from .scene_ops import apply_scene_plan
 from .scene_context import summarize_scene
-from .agent_tools import tool_descriptions
 
 SYSTEM = (
     "You are Scrap 3D's scene planning assistant. Return ONLY one valid JSON "
@@ -94,6 +93,9 @@ class AIDIRECTOR_OT_generate(bpy.types.Operator):
                 self._result = validate_plan(self._result)
             except Exception as ex:
                 self._error = str(ex)
+            finally:
+                if self._abandoned:
+                    type(self)._running = False
 
         self._thread = threading.Thread(target=work, daemon=True)
         self._thread.start()
@@ -133,7 +135,9 @@ class AIDIRECTOR_OT_generate(bpy.types.Operator):
             except (ReferenceError, RuntimeError, ValueError):
                 pass
             self._timer = None
-        type(self)._running = False
+        thread = getattr(self, "_thread", None)
+        if thread is None or not thread.is_alive() or not self._abandoned:
+            type(self)._running = False
 
     def cancel(self, context):
         self._abandoned = True
