@@ -22,6 +22,8 @@ import bpy
 from .providers import PROVIDERS, ask
 from .scene_plan import ScenePlanError, validate_plan
 from .scene_ops import apply_scene_plan
+from .scene_context import summarize_scene
+from .agent_tools import tool_descriptions
 
 SYSTEM = (
     "You are Scrap 3D's scene planning assistant. Return ONLY one valid JSON "
@@ -33,7 +35,7 @@ SYSTEM = (
     "listed primitive types and fields. Rotation is in degrees. Scale values "
     "must be positive. Material is optional. Colors are RGBA values from 0 to 1. "
     "Do not include Python, scripts, expressions, file paths, URLs, or extra keys. "
-    "Preserve the existing scene by adding objects only."
+    "Preserve the existing scene by adding objects only. Use supplied scene context to avoid duplicates."
 )
 
 TEXT_NAME = "ai_director_plan.json"
@@ -80,7 +82,8 @@ class AIDIRECTOR_OT_generate(bpy.types.Operator):
             return {'CANCELLED'}
 
         model = wm.ai_director_model.strip() or default_model
-        prompt = wm.ai_director_prompt
+        scene_context = summarize_scene(context.scene, context.selected_objects)
+        prompt = wm.ai_director_prompt + "\n\nCURRENT SCENE CONTEXT (read-only JSON):\n" + json.dumps(scene_context, ensure_ascii=True)
         self._result = self._error = None
 
         def work():
@@ -139,6 +142,21 @@ class AIDIRECTOR_OT_run(bpy.types.Operator):
         return {'FINISHED'}
 
 
+class AIDIRECTOR_OT_inspect_scene(bpy.types.Operator):
+    bl_idname = "ai_director.inspect_scene"
+    bl_label = "Inspect Current Scene"
+
+    def execute(self, context):
+        summary = summarize_scene(context.scene, context.selected_objects)
+        text = bpy.data.texts.get("ai_director_scene_context.json")
+        if text is None:
+            text = bpy.data.texts.new("ai_director_scene_context.json")
+        text.clear()
+        text.write(json.dumps(summary, indent=2))
+        self.report({'INFO'}, "Read-only scene summary written to ai_director_scene_context.json")
+        return {'FINISHED'}
+
+
 class AIDIRECTOR_PT_panel(bpy.types.Panel):
     bl_label = "AI Director"
     bl_space_type = 'VIEW_3D'
@@ -153,10 +171,11 @@ class AIDIRECTOR_PT_panel(bpy.types.Panel):
         layout.prop(wm, "ai_director_prompt", text="")
         busy = AIDIRECTOR_OT_generate._running
         layout.operator("ai_director.generate", text="Thinking..." if busy else "Generate")
+        layout.operator("ai_director.inspect_scene", text="Inspect Current Scene")
         layout.operator("ai_director.run", text="Apply Scene Plan")
 
 
-classes = (AIDirectorPreferences, AIDIRECTOR_OT_generate, AIDIRECTOR_OT_run, AIDIRECTOR_PT_panel)
+classes = (AIDirectorPreferences, AIDIRECTOR_OT_generate, AIDIRECTOR_OT_inspect_scene, AIDIRECTOR_OT_run, AIDIRECTOR_PT_panel)
 
 
 def register():
