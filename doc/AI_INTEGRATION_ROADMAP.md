@@ -1,6 +1,6 @@
 # Scrap 3D AI Integration Roadmap
 
-Status: planning baseline for `feat/ai-four-stage`.
+Status: Stage 1 provider foundation implemented; Stage 2 structured scene-plan implementation added, pending automated and Blender runtime verification.
 Base: existing `ai-director` branch. The desktop Blender engine and `main` branch are not modified.
 
 ## Non-negotiable boundaries
@@ -24,13 +24,18 @@ Acceptance: provider selection and request handling work through one tested inte
 
 ## Stage 2 — Structured AI creation operations
 
-1. Define a versioned JSON schema for scene plans and operations.
-2. Support an initial allowlist: create primitive/mesh objects, transform objects, assign supported materials, add lights/cameras, and configure safe scene settings.
-3. Validate types, ranges, object counts, operation counts, and references before applying a plan.
-4. Preview proposed operations and require explicit user approval before scene changes.
-5. Provide undo-friendly application and useful validation errors.
+Implemented in this branch:
+- Versioned JSON scene-plan format (`version: 1`).
+- Strict allowlist for cube, UV sphere, ico sphere, cylinder, cone, torus and plane creation.
+- Validated names, transforms, finite numeric ranges, operation count and basic material properties.
+- Complete-plan validation before scene mutation.
+- Explicit review in the `ai_director_plan.json` Text datablock followed by the user-triggered **Apply Scene Plan** operator.
+- Undo-enabled Blender operator; no model-generated Python is executed.
+- Unit tests for valid plans and rejection of unknown fields, operations, invalid ranges and malformed plans.
 
-Acceptance: a model can propose a scene plan, Scrap 3D validates it, and the user can review and approve it. No unrestricted `exec` of model output.
+Current scope intentionally starts with mesh primitives and basic materials. Lights, cameras, mesh editing, animation and broader scene settings remain future additions after this foundation is verified.
+
+Acceptance: a model can propose a scene plan, Scrap 3D validates it, and the user can review and explicitly apply it. No unrestricted `exec` of model output.
 
 ## Stage 3 — Scene intelligence and agent connectivity
 
