@@ -10,10 +10,18 @@ This directory contains an isolated Android application shell for the Scrap 3D f
 - SDL3 release pinned for the initial integration: 3.4.22.
 - Android NDK pinned for this app module: r28c (`28.2.13676358`).
 - Java host delegates lifecycle, surface ownership and input delivery to SDL's maintained `SDLActivity`.
-- Native host creates an SDL window and renderer.
-- Stage 3 gesture prototype: one-finger orbit deltas; two-finger pan and pinch-zoom state, clamped to a safe range.
+- Native host creates an SDL Vulkan window, Vulkan instance/surface, present-capable queue and swapchain.
+- A minimal Vulkan clear/present loop exercises acquire, command submission, present, resize recreation and Android background/foreground suspension.
+- Stage 3 gesture prototype: one-finger orbit deltas; two-finger pan and pinch-zoom state.
+- Android-only GHOST SDL event translation maps one-finger movement to middle-mouse orbit, two-finger movement to Shift+middle-mouse pan, and pinch-distance changes to wheel zoom.
 
-The rendered marker and bars are input diagnostics only. They are not a Blender viewport, and the gesture state is not yet forwarded to GHOST or Blender operators.
+## Important limitations
+
+The Vulkan clear/present loop is a platform probe, not Blender's renderer. The SDL Android host is still not linked to Blender's shared library and does not show a Blender viewport.
+
+The Android-only GHOST touch translation has been added to the existing SDL backend, but it has not yet been compiled as part of a complete Android Blender build or validated on a physical device. The desktop event path is unchanged by the `__ANDROID__` guard.
+
+The app still cannot create, select, transform, save or reopen Blender scenes. The diagnostic gesture controller in the standalone host is not a substitute for a GHOST-backed Blender viewport.
 
 ## Build locally
 
@@ -34,22 +42,24 @@ The AAR is intentionally not committed to this repository. CI downloads the pinn
 
 ## Engine integration boundary
 
-Do not add Android conditionals to shared Blender engine code just to make this shell compile. The existing `intern/ghost` SDL backend is a desktop SDL host implementation; it is not evidence of a complete Android GHOST backend. The next integration task is to validate Android surface lifecycle and Vulkan presentation, then design the narrowest GHOST adapter needed by this exact fork revision.
+Do not add Android conditionals to shared Blender engine code just to make the host shell compile. The existing `intern/ghost` SDL backend remains the integration point for translating Android touch input into GHOST events, guarded by `__ANDROID__`. The Vulkan probe currently owns its own instance, surface, device and swapchain; the next engine step is to establish a single explicit ownership contract so GHOST/Blender can use the Android surface rather than creating a competing context.
 
-Before linking Blender, Stage 2 must establish:
+Before calling Stage 2 complete, the project must:
+- Link a real Blender shared library and launch its actual viewport.
+- Integrate the Android surface with Blender's GHOST/Vulkan context (no duplicate surface/device ownership).
+- Compile the Android-only GHOST changes in the full engine build.
+- Prove pause/resume and surface recreation on physical ARM64 hardware.
+- Verify keyboard, text input, touch, stylus and multi-touch behavior.
 
-- Android activity pause/resume and surface recreation without stale native handles.
-- Touch, stylus, multi-touch, hardware keyboard and text input behavior.
-- Vulkan instance/device/surface creation and swapchain recreation on the Android native window.
-- A documented mapping from Android/SDL lifecycle events into the GHOST event loop.
-- A device test on physical ARM64 hardware.
-
-## Stage 3 status
-
-The touch gesture controller is a first interaction prototype. Remaining Stage 3 work includes a GHOST input bridge, Blender workspace/panel adaptation, Storage Access Framework integration for open/save, accessible touch-sized controls, and device-aware quality/memory profiles. The app cannot yet create/edit/save Blender scenes.
+Before calling Stage 3 complete, the project must:
+- Route touch events into Blender and verify orbit, pan, zoom, selection and transforms in the real viewport.
+- Build mobile workspace presets, collapsible panels and touch-sized controls.
+- Integrate Android Storage Access Framework for open/save/import/export.
+- Add device-aware quality, texture and memory profiles.
+- Prove create/select/transform/save/reopen/export using touch on device.
 
 ## CI
 
 Workflow: `.github/workflows/android-stage2-host.yml`.
 
-It downloads the official SDL3 3.4.22 Android package, builds a debug APK with the Android NDK, and uploads the APK artifact. A green APK build validates only this SDL host and gesture prototype; it does not certify a Blender Android build.
+It downloads the official SDL3 3.4.22 Android package, builds a debug APK with the Android NDK, and uploads the APK artifact. A green APK build validates only this SDL/Vulkan platform probe; it does not compile the full Blender engine or certify an Android Blender build.
