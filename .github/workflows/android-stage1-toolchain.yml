@@ -1,0 +1,48 @@
+name: Android Stage 1 Toolchain Smoke
+
+on:
+  push:
+    branches:
+      - feat/android-four-stage
+  pull_request:
+    branches:
+      - android
+      - feat/android-four-stage
+    paths:
+      - 'CMakeLists.txt'
+      - 'build_files/cmake/platform/platform_android.cmake'
+      - 'build_files/cmake/toolchains/android-arm64.cmake'
+      - 'build_files/cmake/tests/android-toolchain/**'
+      - '.github/workflows/android-stage1-toolchain.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  android-arm64-toolchain:
+    name: Configure Android ARM64 toolchain
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out Scrap 3D
+        uses: actions/checkout@v4
+
+      - name: Install CMake and Ninja
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes cmake ninja-build
+
+      - name: Install Android SDK and NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install pinned Android NDK
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r27c
+
+      - name: Configure toolchain smoke project
+        run: |
+          cmake -S build_files/cmake/tests/android-toolchain \
+            -B build/android-toolchain-smoke \
+            -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$GITHUB_WORKSPACE/build_files/cmake/toolchains/android-arm64.cmake"
+
