@@ -6,19 +6,16 @@
 bl_info = {
     "name": "AI Director",
     "author": "Scrap 3D",
-    "version": (0, 1, 0),
+    "version": (0, 2, 0),
     "blender": (4, 2, 0),
     "location": "3D Viewport > Sidebar > AI Director",
-    "description": "Create scenes from a text description",
+    "description": "AI-assisted scene creation through configurable providers",
     "category": "3D View",
 }
 
-import json
 import os
 import threading
 import traceback
-import urllib.error
-import urllib.request
 
 import bpy
 
