@@ -22,13 +22,7 @@ import urllib.request
 
 import bpy
 
-# provider: (label, base URL, environment variable, default model)
-PROVIDERS = {
-    "GEMINI": ("Gemini", "https://generativelanguage.googleapis.com/v1beta/openai",
-               "GEMINI_API_KEY", "gemini-flash-latest"),
-    "GROQ": ("Groq", "https://api.groq.com/openai/v1", "GROQ_API_KEY", "openai/gpt-oss-120b"),
-    "GROK": ("Grok", "https://api.grok.com/v1", "XAI_API_KEY", "grok-4.7"),
-}
+from .providers import PROVIDERS, ask
 
 SYSTEM = (
     "You write Python for Blender's bpy API that builds what the user describes "
@@ -48,7 +42,7 @@ def strip_fences(reply):
         lines = lines[1:]
     if lines and lines[-1].startswith("```"):
         lines = lines[:-1]
-    return "\n".join(lines) + "\n"
+    return "\\n".join(lines) + "\\n"
 
 
 def split_steps(code):
@@ -59,31 +53,6 @@ def split_steps(code):
             steps.append([])
         steps[-1].append(line)
     return ["".join(step) for step in steps if step]
-
-
-def ask(base_url, key, model, prompt):
-    request = urllib.request.Request(
-        base_url + "/chat/completions",
-        data=json.dumps({
-            "model": model,
-            "messages": [
-                {"role": "system", "content": SYSTEM},
-                {"role": "user", "content": prompt},
-            ],
-        }).encode(),
-        headers={
-            "Authorization": "Bearer " + key,
-            "Content-Type": "application/json",
-            # Some providers reject the default urllib user agent.
-            "User-Agent": "Scrap3D-AI-Director/0.1",
-        },
-    )
-    try:
-        with urllib.request.urlopen(request, timeout=120) as response:
-            data = json.load(response)
-    except urllib.error.HTTPError as ex:
-        raise RuntimeError("HTTP %d: %s" % (ex.code, ex.read().decode(errors="replace")[:300])) from ex
-    return strip_fences(data["choices"][0]["message"]["content"])
 
 
 class AIDirectorPreferences(bpy.types.AddonPreferences):
