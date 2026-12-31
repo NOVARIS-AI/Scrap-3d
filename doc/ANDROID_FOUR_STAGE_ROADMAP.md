@@ -1,6 +1,6 @@
 # Scrap 3D Android Edition — Four-Stage Roadmap
 
-Status: Stage 1 toolchain foundation implemented; Stage 2 SDL3/Vulkan platform probe implemented; Stage 3 Android-only GHOST touch translation and gesture prototype implemented. Full Blender integration, complete CI validation and device testing remain outstanding.
+Status: Stage 1 toolchain foundation implemented; Stage 2 SDL3/Vulkan platform probe implemented; Stage 3 host-side mobile workspace UI, gesture prototype and Android-only GHOST touch translation implemented in slices. Full Blender integration, complete CI validation and device testing remain outstanding.
 Working branch: `feat/android-four-stage` (based on the existing `android` branch).
 Desktop protection: `main` is out of scope and must not be modified by Android work.
 
@@ -47,10 +47,12 @@ Implemented slices:
 - Android-only GHOST SDL event bridge: one finger maps to middle-mouse orbit; two fingers map to Shift+middle-mouse pan; pinch distance changes map to wheel zoom.
 - Standalone Android host diagnostic tint responds to touch state.
 - Android overlay Open and Save As controls use the Storage Access Framework. Open selections are copied to app-private cache and passed to native code as a local path; Save As selections retain a content URI for the future writer adapter.
+- Touch-first collapsible mobile workspace guidance panel with 48dp+ touch targets and persisted expanded/collapsed state.
+- Reset gesture-demo control wired through JNI to clear native finger tracking and diagnostic gesture state.
 
 Still required:
 - Validate the GHOST bridge in a full Android Blender build and real viewport.
-- Build mobile workspace presets, collapsible panels and touch-sized controls.
+- Replace the current host-only guidance panel with real Blender workspace presets, collapsible editor/tool panels and engine-backed touch-sized controls.
 - Add selection, transform, context menu and shortcut-modifier flows.
 - Connect the SAF cache-path/content-URI hand-off to Blender's actual file reader/writer and add import/export routing.
 - Add device-aware quality, texture and memory profiles.
