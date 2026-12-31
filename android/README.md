@@ -9,6 +9,7 @@ This directory contains an isolated Android application shell for the Scrap 3D f
 - Host framework: official SDL3 Android Activity and native library bridge.
 - SDL3 release pinned for the initial integration: 3.4.22.
 - Android NDK pinned for this app module: r28c (`28.2.13676358`).
+- Preview package metadata: versionCode 4, versionName `0.1.0-stage4-preview`.
 - Java host delegates lifecycle, surface ownership and input delivery to SDL's maintained `SDLActivity`.
 - Native host creates an SDL Vulkan window, Vulkan instance/surface, present-capable queue and swapchain.
 - A minimal Vulkan clear/present loop exercises acquire, command submission, present, resize recreation and Android background/foreground suspension.
