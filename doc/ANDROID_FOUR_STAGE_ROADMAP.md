@@ -1,6 +1,6 @@
 # Scrap 3D Android Edition — Four-Stage Roadmap
 
-Status: Stage 1 toolchain foundation implemented; Stage 2 SDL3 host shell and Stage 3 gesture-input prototype implemented as isolated slices. CI and device validation remain pending.
+Status: Stage 1 toolchain foundation implemented; Stage 2 SDL3/Vulkan platform probe implemented; Stage 3 Android-only GHOST touch translation and gesture prototype implemented. Full Blender integration, complete CI validation and device testing remain outstanding.
 Working branch: `feat/android-four-stage` (based on the existing `android` branch).
 Desktop protection: `main` is out of scope and must not be modified by Android work.
 
@@ -18,32 +18,37 @@ Desktop protection: `main` is out of scope and must not be modified by Android w
 
 Goal: establish a reproducible ARM64 Android cross-compilation path without disturbing desktop builds.
 
-Implemented: Android NDK toolchain wrapper, Android-only platform CMake selection, host/target separation guardrails, dependency research, and CMake smoke test. The latest recorded Stage 1 smoke workflow passed previously; the current rerun for the newest commit is pending.
+Implemented: Android NDK toolchain wrapper, Android-only platform CMake selection, host/target separation guardrails, dependency research, and CMake smoke test. Stage 1 smoke test previously passed; a fresh run is queued for the latest head.
 
 Exit criteria: clean CI configure, ARM64 target libraries, host-built generators, and unchanged desktop configuration.
 
 ## Stage 2 — Android runtime, window, lifecycle, and input
 
-Goal: launch Blender as an Android-native process with a reliable graphics surface.
-
-Implemented slice: isolated Gradle app shell, official SDL3 Activity/AAR integration, native SDL window/renderer host, and CI APK build workflow.
+Implemented slices:
+- Isolated Gradle app shell and official SDL3 Android Activity/AAR integration.
+- SDL Vulkan loader initialization, Android Vulkan instance/surface creation, graphics/present queue selection and swapchain creation.
+- Minimal clear/present loop with acquire/submit/present synchronization.
+- Pixel-size change handling and swapchain recreation.
+- SDL lifecycle event watcher to suspend rendering in the background and recreate the swapchain on foreground return.
+- Optional Vulkan device feature declaration in the Android manifest.
 
 Still required for Stage 2 completion:
-- Link a real Blender shared library and reach a real Blender viewport.
-- Prove Android pause/resume and surface recreation without stale native handles.
-- Prove Vulkan instance/device/surface and swapchain creation/recreation.
-- Route Android/SDL keyboard, text, touch, multi-touch and stylus events into GHOST.
-- Validate on a physical ARM64 device.
+- Link a real Blender shared library and launch a real Blender viewport.
+- Transfer Vulkan instance/surface/device ownership into the Blender GHOST/Vulkan context with one unambiguous owner.
+- Compile the Android-only GHOST changes in the full Android engine build.
+- Prove Android pause/resume and surface recreation on physical ARM64 hardware.
+- Verify keyboard, text, stylus and multi-touch end-to-end.
 - Pass CI APK build and install/launch smoke tests.
 
 ## Stage 3 — Mobile workflows and usable editing
 
-Goal: make the editor practical on phones and tablets rather than shrinking the desktop UI.
-
-Implemented slice: renderer-independent touch gesture state controller under `android/app/src/main/cpp/MobileGestureController.h`. One finger produces orbit deltas; two fingers produce pan and pinch-zoom state. The SDL host displays a diagnostic response to those gestures.
+Implemented slices:
+- Renderer-independent gesture state controller: one-finger orbit deltas; two-finger pan and pinch-zoom state.
+- Android-only GHOST SDL event bridge: one finger maps to middle-mouse orbit; two fingers map to Shift+middle-mouse pan; pinch distance changes map to wheel zoom.
+- Standalone Android host diagnostic tint responds to touch state.
 
 Still required:
-- Forward gesture deltas into GHOST/Blender viewport navigation.
+- Validate the GHOST bridge in a full Android Blender build and real viewport.
 - Build mobile workspace presets, collapsible panels and touch-sized controls.
 - Add selection, transform, context menu and shortcut-modifier flows.
 - Integrate Android Storage Access Framework for open/save/import/export.
@@ -56,4 +61,4 @@ Not started. Requires reproducible debug/release packaging, app metadata/assets,
 
 ## Honest release boundary
 
-The current APK target, once CI passes, is a host/gesture diagnostic app, not a complete Blender Android port. No Android Blender viewport or working scene-editing APK is claimed. Desktop `main` remains untouched.
+The current Android target is a Vulkan platform probe and SDL host with an Android-only GHOST touch translation patch. It is not yet a complete Blender Android port and does not provide a working Blender viewport or scene-editing APK. Desktop `main` remains untouched.
