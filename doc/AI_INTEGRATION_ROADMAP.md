@@ -39,13 +39,17 @@ Acceptance: a model can propose a scene plan, Scrap 3D validates it, and the use
 
 ## Stage 3 — Scene intelligence and agent connectivity
 
-1. Add read-only scene context summaries with user-controlled scope.
-2. Add selected-object inspection and safe, structured edit suggestions.
-3. Investigate and adapt a maintained Blender MCP bridge for tool discovery and external agent connectivity.
-4. Add reference-image and asset workflows only where the selected project and licence permit.
-5. Apply explicit permissions to file access, imports, exports, rendering, and scene mutation.
+Implemented foundation in this branch:
+- Read-only scene summaries capped at 200 objects, with bounded names/material lists and finite numeric values.
+- Selected-object inspection and a Blender panel action writing `ai_director_scene_context.json`.
+- AI generation receives current scene context to avoid duplicating existing objects.
+- Typed tool descriptions and strict dispatcher for `get_scene_summary`, `get_selected_objects`, and `validate_scene_plan`.
+- Exposed tools are read-only; plan validation never applies a plan. Mutation remains behind the explicit **Apply Scene Plan** UI action.
+- Unit tests cover bounds, non-finite values, schemas, allowlisting, and serialization.
 
-Acceptance: an external agent can request approved Scrap 3D operations and receive bounded scene information, with permissions enforced.
+Not yet implemented: live MCP transport/server, remote authentication/session lifecycle, image understanding, asset import/export, or automatic scene mutation. These require a separate permissioned bridge and Blender runtime validation.
+
+Acceptance: local scene context is bounded and testable; future MCP transport can expose typed allowlisted tools, with mutation requiring user confirmation.
 
 ## Stage 4 — Desktop integration and release verification
 
