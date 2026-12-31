@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Scrap 3D Authors
 # SPDX-License-Identifier: GPL-2.0-or-later
 
-"""AI Director: describe something, review the generated Python, then run it."""
+"""AI Director: describe a scene, review its plan, and apply allowlisted operations."""
 
 bl_info = {
     "name": "AI Director",
@@ -14,8 +14,8 @@ bl_info = {
 }
 
 import os
+import json
 import threading
-import traceback
 
 import bpy
 
@@ -36,24 +36,6 @@ SYSTEM = (
 
 TEXT_NAME = "ai_director_plan.json"
 
-
-def strip_fences(reply):
-    lines = reply.strip().splitlines()
-    if lines and lines[0].startswith("```"):
-        lines = lines[1:]
-    if lines and lines[-1].startswith("```"):
-        lines = lines[:-1]
-    return "\n".join(lines) + "\n"
-
-
-def split_steps(code):
-    """Cut the code before each top level '# STEP' line."""
-    steps = [[]]
-    for line in code.splitlines(keepends=True):
-        if line.startswith("# STEP") and steps[-1]:
-            steps.append([])
-        steps[-1].append(line)
-    return ["".join(step) for step in steps if step]
 
 
 class AIDirectorPreferences(bpy.types.AddonPreferences):
