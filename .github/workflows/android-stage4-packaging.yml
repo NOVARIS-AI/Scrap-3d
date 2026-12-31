@@ -1,0 +1,108 @@
+name: Android Stage 4 Packaging Verification
+
+on:
+  push:
+    branches:
+      - feat/android-four-stage
+    paths:
+      - 'android/**'
+      - '.github/workflows/android-stage4-packaging.yml'
+  pull_request:
+    branches:
+      - android
+      - feat/android-four-stage
+    paths:
+      - 'android/**'
+      - '.github/workflows/android-stage4-packaging.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  package-and-verify:
+    name: Build and verify ARM64 APKs
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out Scrap 3D
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Android SDK packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(find "$SDK_ROOT" -type f -name sdkmanager -print -quit)"
+          fi
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0" "cmake;3.22.1"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_BUILD_TOOLS_VERSION=35.0.0" >> "$GITHUB_ENV"
+
+      - name: Install pinned Android NDK
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r28c
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Download official SDL3 Android development package
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/sdl3"
+          curl --fail --location --retry 3 \
+            https://github.com/libsdl-org/SDL/releases/download/release-3.4.22/SDL3-devel-3.4.22-android.zip \
+            --output "$RUNNER_TEMP/sdl3/sdl3-android.zip"
+          unzip -q "$RUNNER_TEMP/sdl3/sdl3-android.zip" -d "$RUNNER_TEMP/sdl3/unpacked"
+          AAR="$(find "$RUNNER_TEMP/sdl3/unpacked" -type f -name '*.aar' -print -quit)"
+          test -n "$AAR"
+          mkdir -p android/app/libs
+          cp "$AAR" android/app/libs/SDL3.aar
+
+      - name: Assemble debug and release APKs
+        working-directory: android
+        run: gradle --no-daemon --stacktrace :app:assembleDebug :app:assembleRelease
+
+      - name: Verify APK metadata, archive and ARM64 host library
+        working-directory: android
+        shell: bash
+        run: |
+          set -euo pipefail
+          DEBUG_APK="app/build/outputs/apk/debug/app-debug.apk"
+          RELEASE_APK="app/build/outputs/apk/release/app-release-unsigned.apk"
+          bash scripts/verify-apk.sh "$DEBUG_APK" "com.novaris.scrap3d.debug"
+          bash scripts/verify-apk.sh "$RELEASE_APK" "com.novaris.scrap3d"
+          mkdir -p app/build/outputs/verification
+          sha256sum "$DEBUG_APK" "$RELEASE_APK" > app/build/outputs/verification/SHA256SUMS.txt
+          {
+            echo "Scrap 3D Android Stage 4 preview"
+            echo "Application ID: com.novaris.scrap3d"
+            echo "Version: 0.1.0-stage4-preview (versionCode 4)"
+            echo "ABI: arm64-v8a"
+            echo "Minimum Android API: 26"
+            echo "Release APK is unsigned and for validation only."
+            echo "This package contains the SDL3/Vulkan host probe, not the Blender engine."
+          } > app/build/outputs/verification/BUILD-METADATA.txt
+
+      - name: Upload Stage 4 APKs and checksums
+        uses: actions/upload-artifact@v4
+        with:
+          name: scrap3d-android-stage4-preview
+          path: |
+            android/app/build/outputs/apk/debug/*.apk
+            android/app/build/outputs/apk/release/*.apk
+            android/app/build/outputs/verification/*
+          if-no-files-found: error
+          retention-days: 14
