@@ -6,6 +6,9 @@
 
 #include <atomic>
 #include <cstdio>
+#include <mutex>
+#include <string>
+#include <jni.h>
 
 static bool SDLCALL handle_app_lifecycle(void *userdata, SDL_Event *event)
 {
@@ -19,6 +22,31 @@ static bool SDLCALL handle_app_lifecycle(void *userdata, SDL_Event *event)
         active->store(true);
     }
     return true;
+}
+
+namespace {
+std::mutex g_document_mutex;
+std::string g_pending_document;
+bool g_pending_document_is_save_destination = false;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_novaris_scrap3d_Scrap3DActivity_nativeOnDocumentSelected(
+    JNIEnv *env, jclass, jstring value, jboolean save_destination)
+{
+    if (value == nullptr) {
+        return;
+    }
+    const char *utf8 = env->GetStringUTFChars(value, nullptr);
+    if (utf8 == nullptr) {
+        return;
+    }
+    {
+        std::lock_guard<std::mutex> lock(g_document_mutex);
+        g_pending_document.assign(utf8);
+        g_pending_document_is_save_destination = save_destination == JNI_TRUE;
+    }
+    env->ReleaseStringUTFChars(value, utf8);
 }
 
 int main(int, char **)
@@ -77,6 +105,21 @@ int main(int, char **)
                 vulkan.recreate_swapchain();
             }
             gestures.handle(event, view);
+        }
+
+        std::string selected_document;
+        bool selected_is_save_destination = false;
+        {
+            std::lock_guard<std::mutex> lock(g_document_mutex);
+            selected_document.swap(g_pending_document);
+            selected_is_save_destination = g_pending_document_is_save_destination;
+        }
+        if (!selected_document.empty()) {
+            // The SAF adapter now returns a private cache path (open) or a
+            // content:// destination (save). The Blender file reader/writer
+            // consumes this hand-off once the engine library is linked.
+            SDL_Log("Scrap 3D: Android document %s selected; engine file I/O is pending integration.",
+                    selected_is_save_destination ? "save destination" : "for opening");
         }
 
         const bool active = app_active.load();
