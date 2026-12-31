@@ -2,8 +2,12 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Permission-scoped typed tools for a future MCP/agent bridge."""
 import json
-from .scene_context import summarize_scene
-from .scene_plan import validate_plan
+try:
+    from .scene_context import summarize_scene
+    from .scene_plan import validate_plan
+except ImportError:  # Direct unittest discovery from the add-on directory.
+    from scene_context import summarize_scene
+    from scene_plan import validate_plan
 
 def tool_descriptions():
     return [
