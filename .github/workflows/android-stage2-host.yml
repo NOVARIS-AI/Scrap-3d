@@ -43,7 +43,7 @@ jobs:
             SDKMANAGER="$(find "$SDK_ROOT" -type f -name sdkmanager -print -quit)"
           fi
           test -x "$SDKMANAGER"
-          yes | "$SDKMANAGER" --licenses >/dev/null
+          { yes || true; } | "$SDKMANAGER" --licenses >/dev/null
           "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0" "cmake;3.22.1"
 
       - name: Install pinned Android NDK
