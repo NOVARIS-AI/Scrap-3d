@@ -18,7 +18,7 @@ Desktop protection: `main` is out of scope and must not be modified by Android w
 
 Goal: establish a reproducible ARM64 Android cross-compilation path without disturbing desktop builds.
 
-Implemented: Android NDK toolchain wrapper, Android-only platform CMake selection, host/target separation guardrails, dependency research, and CMake smoke test. Stage 1 smoke test previously passed; a fresh run is queued for the latest head.
+Implemented: Android NDK toolchain wrapper, Android-only platform CMake selection, host/target separation guardrails, dependency research, and CMake smoke test. The platform file now selects the existing Blender SDL3 GHOST backend plus Vulkan, while disabling X11, Wayland, headless and OpenGL for Android. The smoke test asserts those choices.
 
 Exit criteria: clean CI configure, ARM64 target libraries, host-built generators, and unchanged desktop configuration.
 
@@ -31,6 +31,8 @@ Implemented slices:
 - Pixel-size change handling and swapchain recreation.
 - SDL lifecycle event watcher to suspend rendering in the background and recreate the swapchain on foreground return.
 - Optional Vulkan device feature declaration in the Android manifest.
+
+Source audit confirmed that `GHOST_WindowSDL` creates an SDL Vulkan window and `GHOST_ContextVK` uses SDL's instance-extension query and `SDL_Vulkan_CreateSurface` on that same window. This is the correct single-owner integration path; the standalone probe must not coexist with it in the final engine runtime.
 
 Still required for Stage 2 completion:
 - Link a real Blender shared library and launch a real Blender viewport.
