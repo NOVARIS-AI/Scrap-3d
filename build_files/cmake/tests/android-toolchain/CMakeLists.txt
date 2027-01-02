@@ -14,4 +14,17 @@ if(CMAKE_ANDROID_API LESS 26)
   message(FATAL_ERROR "Expected Android API 26 or newer.")
 endif()
 
-message(STATUS "Scrap 3D Android toolchain smoke test passed.")
+include("${CMAKE_CURRENT_LIST_DIR}/../../platform/platform_android.cmake")
+
+foreach(_required_option WITH_GHOST_SDL WITH_VULKAN_BACKEND)
+  if(NOT ${_required_option})
+    message(FATAL_ERROR "Android platform did not enable ${_required_option}.")
+  endif()
+endforeach()
+foreach(_disabled_option WITH_GHOST_X11 WITH_GHOST_WAYLAND WITH_HEADLESS WITH_OPENGL_BACKEND)
+  if(${_disabled_option})
+    message(FATAL_ERROR "Android platform unexpectedly enabled ${_disabled_option}.")
+  endif()
+endforeach()
+
+message(STATUS "Scrap 3D Android toolchain + GHOST backend selection smoke test passed.")
