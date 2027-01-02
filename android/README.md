@@ -45,7 +45,11 @@ The AAR is intentionally not committed to this repository. CI downloads the pinn
 
 ## Engine integration boundary
 
-Do not add Android conditionals to shared Blender engine code just to make the host shell compile. The existing `intern/ghost` SDL backend remains the integration point for translating Android touch input into GHOST events, guarded by `__ANDROID__`. The Vulkan probe currently owns its own instance, surface, device and swapchain; the next engine step is to establish a single explicit ownership contract so GHOST/Blender can use the Android surface rather than creating a competing context.
+The Android platform CMake configuration now selects Blender's existing SDL GHOST backend and Vulkan backend (`WITH_GHOST_SDL=ON`, `WITH_VULKAN_BACKEND=ON`; X11, Wayland, headless and OpenGL are disabled for this target). This is grounded in the current source: `GHOST_WindowSDL` creates `SDL_WINDOW_VULKAN`, and `GHOST_ContextVK` obtains SDL's required instance extensions and calls `SDL_Vulkan_CreateSurface` for that same `SDL_Window`. This is the intended single-owner route for the real Blender viewport.
+
+The standalone Android app still uses `VulkanViewportProbe` because Blender's engine library is not yet linked. Do not run the probe and Blender's GHOST Vulkan context concurrently in the integrated app. The next step is to build the real Blender dependency graph and engine, then remove the probe from the integrated runtime and let GHOST own the window surface and Vulkan context.
+
+The Android CMake smoke test now also asserts the SDL3 + Vulkan GHOST backend selection and verifies desktop-only backends are disabled for Android.
 
 Before calling Stage 2 complete, the project must:
 - Link a real Blender shared library and launch its actual viewport.
