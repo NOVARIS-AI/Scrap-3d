@@ -69,4 +69,4 @@ Why it matters:
 
 ## Decision
 
-Start with an SDL3 + Vulkan Android host behind Android-only build configuration, following upstream Blender's direction where compatible. Keep a dedicated GHOST Android backend as a later option if SDL3 blocks required OS integration. Do not rewrite Blender's shared engine or copy a complete external fork into Scrap 3D.
+Start with Blender's existing SDL3 GHOST backend plus its existing Vulkan context behind Android-only build configuration. Source inspection confirms the SDL window and GHOST Vulkan context already share the same SDL_Window surface path, so avoid a second Android-only Vulkan context implementation. Keep a dedicated GHOST Android backend as a later option only if SDL3 blocks required OS integration. Do not rewrite Blender's shared engine or copy a complete external fork into Scrap 3D.
